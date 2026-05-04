@@ -603,8 +603,8 @@ export default function HomeCanvas({ projects }: { projects: LandingProject[] })
             zIndex: 15,
           }}
         >
-          Harsha is an{" "}
-          <span style={{ color: "#E8420A" }}>end-to-end designer & strategist</span>
+          Harsha is a{" "}
+          <span style={{ color: "#E8420A" }}>product designer & strategist</span>
           {". "}She thinks in systems, designs for people, and ships with AI.
         </div>
 
