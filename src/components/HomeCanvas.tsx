@@ -604,7 +604,7 @@ export default function HomeCanvas({ projects }: { projects: LandingProject[] })
           }}
         >
           Harsha is an{" "}
-          <span style={{ color: "#E8420A" }}>end-to-end designer</span>
+          <span style={{ color: "#E8420A" }}>end-to-end designer & strategist</span>
           {". "}She thinks in systems, designs for people, and ships with AI.
         </div>
 
