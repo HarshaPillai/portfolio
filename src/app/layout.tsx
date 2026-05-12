@@ -3,6 +3,7 @@ import "./globals.css";
 import Sidebar from "@/components/Sidebar";
 import SocialIcons from "@/components/SocialIcons";
 import PageTransition from "@/components/PageTransition";
+import { Analytics } from '@vercel/analytics/next';
 
 export const metadata = {
   title: "Harsha Pillai",
@@ -45,6 +46,7 @@ export default function RootLayout({
         <div className="app-content" style={{ marginLeft: "var(--sidebar-width)" }}>
           <PageTransition>{children}</PageTransition>
         </div>
+        <Analytics />
       </body>
     </html>
   );
