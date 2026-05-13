@@ -19,10 +19,6 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <Script
-        src="https://t.contentsquare.net/uxa/76a543abbba27.js"
-        strategy="beforeInteractive"
-/>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -44,12 +40,14 @@ export default function RootLayout({
       </head>
       <body className="bg-background text-foreground">
         <Sidebar />
-
         <SocialIcons />
-
         <div className="app-content" style={{ marginLeft: "var(--sidebar-width)" }}>
           <PageTransition>{children}</PageTransition>
         </div>
+        <Script
+          src="https://t.contentsquare.net/uxa/76a543abbba27.js"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );
