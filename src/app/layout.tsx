@@ -3,6 +3,7 @@ import "./globals.css";
 import Sidebar from "@/components/Sidebar";
 import SocialIcons from "@/components/SocialIcons";
 import PageTransition from "@/components/PageTransition";
+import Script from 'next/script'
 
 export const metadata = {
   title: "Harsha Pillai",
@@ -18,6 +19,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        <Script
+        src="https://t.contentsquare.net/uxa/76a543abbba27.js"
+        strategy="beforeInteractive"
+/>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
