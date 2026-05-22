@@ -505,7 +505,7 @@ export default function HomeCanvas({ projects }: { projects: LandingProject[] })
 const hoverLabel = !proj
   ? ""
   : proj.nda
-    ? proj.isLive ? "Enter Password →" : "Strict NDA — contact me"
+    ? proj.isLive ? "Enter Password →" : "Strict NDA — Please Contact Me: harsha.pillai98@gmail.com"
     : proj.isExternal
       ? "View Project →"
       : proj.isLive
