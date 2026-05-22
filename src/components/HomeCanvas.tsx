@@ -500,17 +500,19 @@ export default function HomeCanvas({ projects }: { projects: LandingProject[] })
   }, [router]);
 
   const isClickable = !!proj && (
-    proj.nda ? proj.isLive : (proj.isExternal || proj.isLive)
-  );
-  const hoverLabel = !proj
-    ? ""
-    : proj.nda
-      ? proj.isLive ? "Enter Password →" : "Coming Soon"
-      : proj.isExternal
-        ? "View Project →"
-        : proj.isLive
-          ? "View Case Study →"
-          : "Coming Soon";
+  proj.nda ? proj.isLive : (proj.isExternal || proj.isLive)
+);
+const hoverLabel = !proj
+  ? ""
+  : proj.nda
+    ? proj.isLive ? "Enter Password →" : "Strict NDA — contact me"
+    : proj.isExternal
+      ? "View Project →"
+      : proj.isLive
+        ? "View Case Study →"
+        : "Coming Soon";
+
+const isNdaContact = !!proj && proj.nda && !proj.isLive;
 
   if (isMobile) {
     const mobileProjects = [...projects]
@@ -643,7 +645,7 @@ export default function HomeCanvas({ projects }: { projects: LandingProject[] })
             </div>
 
             {/* Centered hover label overlay */}
-            <div
+           <div
               style={{
                 position: "absolute", inset: 0,
                 display: "flex", alignItems: "center", justifyContent: "center",
@@ -655,18 +657,44 @@ export default function HomeCanvas({ projects }: { projects: LandingProject[] })
                 WebkitBackdropFilter: "blur(2px)",
               }}
             >
-              <span style={{
-                fontFamily: "var(--font-dm-mono), monospace",
-                fontSize: 11, letterSpacing: "-0.02em",
-                color: isClickable ? "#1a1a1a" : "rgba(58,58,58,0.38)",
-                backgroundColor: "#FFFFFF",
-                padding: "9px 20px", borderRadius: 100,
-                whiteSpace: "nowrap",
-                boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
-              }}>
-                {hoverLabel}
-              </span>
-            </div>
+              {isNdaContact ? (
+                <span
+                  style={{
+                    fontFamily: "var(--font-dm-mono), monospace",
+                    fontSize: 11, letterSpacing: "-0.02em",
+                    color: "#1a1a1a",
+                    backgroundColor: "#FFFFFF",
+                    padding: "9px 20px", borderRadius: 100,
+                    whiteSpace: "nowrap",
+                    boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+                    display: "flex", alignItems: "center", gap: 6,
+                    cursor: "pointer",
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigator.clipboard.writeText("harsha.pillai98@gmail.com");
+                  }}
+                >
+                  Strict NDA — contact me
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="2" y="4" width="20" height="16" rx="2"/>
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                  </svg>
+                </span>
+              ) : (
+                <span style={{
+                  fontFamily: "var(--font-dm-mono), monospace",
+                  fontSize: 11, letterSpacing: "-0.02em",
+                  color: isClickable ? "#1a1a1a" : "rgba(58,58,58,0.38)",
+                  backgroundColor: "#FFFFFF",
+                  padding: "9px 20px", borderRadius: 100,
+                  whiteSpace: "nowrap",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+                }}>
+                  {hoverLabel}
+                </span>
+              )}
+</div>
           </div>
         )}
 
