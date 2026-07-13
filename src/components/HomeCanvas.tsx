@@ -6,7 +6,6 @@ import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { LandingProject } from "@/types";
-import NDAModal from "@/components/NDAModal";
 
 const TWO_PI         = Math.PI * 2;
 const RADIUS_X_START = 320;
@@ -24,7 +23,6 @@ const INTRO_H        = INTRO_W * ASPECT;
 const INTRO_BLUR     = 4;
 const INTRO_OPACITY  = 0.5;
 const INTRO_END      = 0.20;
-const NDA_MIN_BLUR   = 8;
 
 type DisplayProject = {
   name: string;
@@ -46,7 +44,7 @@ function sanityOptimized(url: string) {
 
 function toDisplay(p: LandingProject): DisplayProject {
   return {
-    name:         p.nda && p.ndaTitle ? p.ndaTitle : p.title,
+    name:         p.title,
     client:       p.client  || "—",
     year:         p.year    || "—",
     about:        p.about   || "",
@@ -58,31 +56,6 @@ function toDisplay(p: LandingProject): DisplayProject {
     isExternal:   p.isExternal === true,
     externalUrl:  p.externalUrl,
   };
-}
-
-function NdaFrameOverlay() {
-  return (
-    <>
-      <div style={{ position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,0.38)" }} />
-      <div style={{
-        position: "absolute", inset: 0,
-        display: "flex", flexDirection: "column",
-        alignItems: "center", justifyContent: "center",
-        gap: 7, pointerEvents: "none",
-      }}>
-        <svg width="16" height="20" viewBox="0 0 16 20" fill="none">
-          <rect x="1" y="9" width="14" height="10" rx="2" fill="rgba(255,255,255,0.88)" />
-          <path d="M4 9V6a4 4 0 0 1 8 0v3" stroke="rgba(255,255,255,0.88)" strokeWidth="2" strokeLinecap="round" />
-          <circle cx="8" cy="13.5" r="1.5" fill="rgba(0,0,0,0.3)" />
-        </svg>
-        <span style={{
-          fontFamily: "var(--font-dm-mono), monospace",
-          fontSize: 8, letterSpacing: "0.14em",
-          color: "rgba(255,255,255,0.65)", textTransform: "uppercase",
-        }}>NDA</span>
-      </div>
-    </>
-  );
 }
 
 function MetaRow({
@@ -156,18 +129,14 @@ function NavArrow({
 // ─── Mobile project card ──────────────────────────────────────────────────────
 function MobileProjectCard({
   p,
-  onNdaClick,
 }: {
   p: DisplayProject;
-  onNdaClick: (name: string, slug: string) => void;
 }) {
   const router = useRouter();
 
   const handleClick = () => {
     if (!p.isLive) return;
-    if (p.nda) {
-      onNdaClick(p.name, p.slug);
-    } else if (p.isExternal && p.externalUrl) {
+    if (p.isExternal && p.externalUrl) {
       window.open(p.externalUrl, "_blank", "noopener,noreferrer");
     } else {
       router.push(`/projects/${p.slug}`);
@@ -191,16 +160,15 @@ function MobileProjectCard({
             src={p.thumbnailUrl}
             alt={p.name}
             fill
-            style={{ objectFit: "cover", filter: p.nda ? "blur(8px)" : "none" }}
+            style={{ objectFit: "cover" }}
             sizes="(max-width: 768px) 100vw"
           />
         ) : (
           <div style={{ width: "100%", height: "100%", backgroundColor: "#C4C4C4" }} />
         )}
-        {p.nda && <NdaFrameOverlay />}
       </div>
 
-      {/* Title + NDA badge */}
+      {/* Title */}
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
         <span style={{
           fontFamily: "var(--font-jakarta), system-ui, sans-serif",
@@ -209,17 +177,6 @@ function MobileProjectCard({
         }}>
           {p.name}
         </span>
-        {p.nda && (
-          <span style={{
-            fontFamily: "var(--font-dm-mono), monospace",
-            fontSize: 9, letterSpacing: "0.08em",
-            border: "1px solid #F35900", color: "#F35900",
-            padding: "1px 6px", borderRadius: 100,
-            textTransform: "uppercase", flexShrink: 0,
-          }}>
-            NDA
-          </span>
-        )}
       </div>
 
       {/* Client */}
@@ -238,7 +195,6 @@ export default function HomeCanvas({ projects }: { projects: LandingProject[] })
   const outerRef         = useRef<HTMLDivElement>(null);
   const stickyRef        = useRef<HTMLDivElement>(null);
   const frameRefs        = useRef<(HTMLDivElement | null)[]>([]);
-  const ndaOverlayRefs   = useRef<(HTMLDivElement | null)[]>([]);
   const metaRef          = useRef<HTMLDivElement>(null);
   const introTextRef  = useRef<HTMLDivElement>(null);
   const scrollProgRef = useRef(0);
@@ -254,13 +210,9 @@ export default function HomeCanvas({ projects }: { projects: LandingProject[] })
   const displayProjectsRef = useRef(displayProjects);
   displayProjectsRef.current = displayProjects;
 
-  // NDA progressive reveal — starts at 0 (no blur/overlay), animates to 1 on first scroll
-  const ndaRevealFactorRef = useRef(0);
-
   const [activeIndex, setActiveIndex]     = useState(0);
   const [metaHovered, setMetaHovered]     = useState(false);
   const [introVisible, setIntroVisible]   = useState(false);
-  const [ndaModalProject, setNdaModalProject] = useState<{ name: string; slug: string } | null>(null);
   const [isMobile, setIsMobile]           = useState(false);
 
   useEffect(() => {
@@ -334,11 +286,7 @@ export default function HomeCanvas({ projects }: { projects: LandingProject[] })
         const blur   = isIntro ? INTRO_BLUR + (orbitBlur - INTRO_BLUR) * ease : orbitBlur;
         const op     = isIntro ? INTRO_OPACITY + (orbitOp - INTRO_OPACITY) * ease : orbitOp;
 
-        const isNda   = displayProjectsRef.current[i]?.nda ?? false;
-        const revealF = ndaRevealFactorRef.current;
-        // Blur and overlay both scale with reveal factor — 0 on load, full after first scroll
-        const finalBlur = isNda ? Math.max(blur, NDA_MIN_BLUR * revealF) : blur;
-        const zIdx      = Math.round(proximity * 10);
+        const zIdx = Math.round(proximity * 10);
 
         const el = frameRefs.current[i];
         if (el) {
@@ -346,22 +294,9 @@ export default function HomeCanvas({ projects }: { projects: LandingProject[] })
             x: x - width / 2,
             y: y - height / 2,
             width, height,
-            filter: `blur(${finalBlur}px)`,
+            filter: `blur(${blur}px)`,
             opacity: op,
             zIndex: zIdx,
-          });
-        }
-
-        // NDA overlay: same position/size as frame, no blur, one z-layer above
-        const ndaEl = ndaOverlayRefs.current[i];
-        if (ndaEl && isNda) {
-          gsap.set(ndaEl, {
-            x: x - width / 2,
-            y: y - height / 2,
-            width, height,
-            filter: "none",
-            opacity: op * revealF,
-            zIndex: zIdx + 1,
           });
         }
 
@@ -458,23 +393,6 @@ export default function HomeCanvas({ projects }: { projects: LandingProject[] })
     };
   }, []);
 
-  // ── NDA reveal: fade in blur + lock overlay on first scroll ──────────────
-  useEffect(() => {
-    const onFirstScroll = () => {
-      const start = performance.now();
-      const dur   = 700;
-      const tick  = (now: number) => {
-        const t = Math.min((now - start) / dur, 1);
-        ndaRevealFactorRef.current = 1 - Math.pow(1 - t, 3); // ease-out cubic
-        renderRef.current?.(scrollProgRef.current, 0);
-        if (t < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    };
-    window.addEventListener("scroll", onFirstScroll, { passive: true, once: true });
-    return () => window.removeEventListener("scroll", onFirstScroll);
-  }, []);
-
   // ── Project step scrolling for ↑/↓ arrows ────────────────────────────────
   const scrollByProject = useCallback((dir: 1 | -1) => {
     const n = displayProjectsRef.current.length;
@@ -490,29 +408,21 @@ export default function HomeCanvas({ projects }: { projects: LandingProject[] })
     const p = displayProjectsRef.current[lastActiveI.current]
       ?? displayProjectsRef.current[0];
     if (!p) return;
-    if (p.nda && p.isLive) {
-      setNdaModalProject({ name: p.name, slug: p.slug });
-    } else if (p.isExternal && p.externalUrl) {
+    if (p.isExternal && p.externalUrl) {
       window.open(p.externalUrl, "_blank", "noopener,noreferrer");
     } else if (p.isLive) {
       router.push(`/projects/${p.slug}`);
     }
   }, [router]);
 
-  const isClickable = !!proj && (
-  proj.nda ? proj.isLive : (proj.isExternal || proj.isLive)
-);
-const hoverLabel = !proj
-  ? ""
-  : proj.nda
-    ? proj.isLive ? "Enter Password →" : "Strict NDA — Please Contact Me: harsha.pillai98@gmail.com"
+  const isClickable = !!proj && (proj.isExternal || proj.isLive);
+  const hoverLabel = !proj
+    ? ""
     : proj.isExternal
       ? "View Project →"
       : proj.isLive
         ? "View Case Study →"
         : "Coming Soon";
-
-const isNdaContact = !!proj && proj.nda && !proj.isLive;
 
   if (isMobile) {
     const mobileProjects = [...projects]
@@ -530,17 +440,9 @@ const isNdaContact = !!proj && proj.nda && !proj.isLive;
             <MobileProjectCard
               key={i}
               p={p}
-              onNdaClick={(name, slug) => setNdaModalProject({ name, slug })}
             />
           ))}
         </div>
-        {ndaModalProject && (
-          <NDAModal
-            projectName={ndaModalProject.name}
-            slug={ndaModalProject.slug}
-            onClose={() => setNdaModalProject(null)}
-          />
-        )}
       </>
     );
   }
@@ -571,21 +473,6 @@ const isNdaContact = !!proj && proj.nda && !proj.isLive;
             }}
           />
         ))}
-
-        {/* NDA overlays — siblings (not children) of frames so they bypass the blur filter */}
-        {displayProjects.map((p, i) => p.nda ? (
-          <div
-            key={`nda-${i}`}
-            ref={(el: HTMLDivElement | null) => { ndaOverlayRefs.current[i] = el; }}
-            style={{
-              position: "absolute", left: 0, top: 0,
-              opacity: 0,
-              willChange: "transform, width, height, opacity",
-            }}
-          >
-            <NdaFrameOverlay />
-          </div>
-        ) : null)}
 
         {/* Intro text — fades out as orbit begins */}
         <div
@@ -657,43 +544,17 @@ const isNdaContact = !!proj && proj.nda && !proj.isLive;
                 WebkitBackdropFilter: "blur(2px)",
               }}
             >
-              {isNdaContact ? (
-                <span
-                  style={{
-                    fontFamily: "var(--font-dm-mono), monospace",
-                    fontSize: 11, letterSpacing: "-0.02em",
-                    color: "#1a1a1a",
-                    backgroundColor: "#FFFFFF",
-                    padding: "9px 20px", borderRadius: 100,
-                    whiteSpace: "nowrap",
-                    boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
-                    display: "flex", alignItems: "center", gap: 6,
-                    cursor: "pointer",
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigator.clipboard.writeText("harsha.pillai98@gmail.com");
-                  }}
-                >
-                  Strict NDA — contact me
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="2" y="4" width="20" height="16" rx="2"/>
-                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-                  </svg>
-                </span>
-              ) : (
-                <span style={{
-                  fontFamily: "var(--font-dm-mono), monospace",
-                  fontSize: 11, letterSpacing: "-0.02em",
-                  color: isClickable ? "#1a1a1a" : "rgba(58,58,58,0.38)",
-                  backgroundColor: "#FFFFFF",
-                  padding: "9px 20px", borderRadius: 100,
-                  whiteSpace: "nowrap",
-                  boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
-                }}>
-                  {hoverLabel}
-                </span>
-              )}
+              <span style={{
+                fontFamily: "var(--font-dm-mono), monospace",
+                fontSize: 11, letterSpacing: "-0.02em",
+                color: isClickable ? "#1a1a1a" : "rgba(58,58,58,0.38)",
+                backgroundColor: "#FFFFFF",
+                padding: "9px 20px", borderRadius: 100,
+                whiteSpace: "nowrap",
+                boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
+              }}>
+                {hoverLabel}
+              </span>
 </div>
           </div>
         )}
@@ -711,15 +572,6 @@ const isNdaContact = !!proj && proj.nda && !proj.isLive;
           </span>
         </div>
       </div>
-
-      {/* NDA password modal */}
-      {ndaModalProject && (
-        <NDAModal
-          projectName={ndaModalProject.name}
-          slug={ndaModalProject.slug}
-          onClose={() => setNdaModalProject(null)}
-        />
-      )}
     </div>
   );
 }
